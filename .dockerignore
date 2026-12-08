@@ -1,0 +1,12 @@
+**/__pycache__
+**/*.pyc
+**/.venv
+**/node_modules
+**/.git
+frontend/dist
+*.tgz
+.env
+wiley-vd-venv
+backend/.venv
+**/*.md
+!data/kb/**/*.md

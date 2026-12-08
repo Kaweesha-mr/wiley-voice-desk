@@ -1,0 +1,18 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+websockets==14.1
+pydantic==2.10.4
+pydantic-settings==2.7.0
+python-dotenv==1.0.1
+httpx==0.28.1
+boto3==1.35.86
+botocore==1.35.86
+qdrant-client==1.12.1
+redis==5.2.1
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+# Bidirectional Bedrock streaming for Nova Sonic (matches aws-samples pins)
+aws_sdk_bedrock_runtime>=0.1.0,<0.2.0
+smithy-aws-core>=0.0.1
+rx>=3.2.0

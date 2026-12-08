@@ -1,0 +1,112 @@
+# Wiley Voice Desk POC
+# Infra (default): qdrant + redis + postgres
+# App profile:     backend + frontend (AWS via .env when ready)
+#
+#   make compose-up          # infra only
+#   make compose-app         # infra + backend + frontend
+#   docker compose --profile app up -d --build
+
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.13.2
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/6333'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: ["redis-server", "--save", "60", "1", "--loglevel", "warning"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 3s
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: wiley
+      POSTGRES_PASSWORD: wiley
+      POSTGRES_DB: wiley_voice_desk
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wiley -d wiley_voice_desk"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
+
+  # --- App services (profile: app). AWS keys come from .env when you add them. ---
+  backend:
+    profiles: ["app"]
+    restart: unless-stopped
+    build:
+      # Repo root so Dockerfile can COPY wheelhouse/ for offline pip --no-index
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      # Compose-network URLs override host localhost from .env
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      DATABASE_URL: postgresql+asyncpg://wiley:wiley@postgres:5432/wiley_voice_desk
+      # AWS_* / NOVA_SONIC_MODEL_ID / EMBEDDING_* read from env_file (.env)
+      # Add them later — backend starts without AWS; live voice/ingest need credentials.
+      CORS_ORIGINS: http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,http://127.0.0.1:5173
+    volumes:
+      - ./data/kb:/app/data/kb:ro
+    depends_on:
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8000/livez"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  frontend:
+    profiles: ["app"]
+    restart: unless-stopped
+    build:
+      context: ./frontend
+      args:
+        # Empty = same-origin /ws/voice via nginx proxy to backend
+        VITE_WS_URL: ""
+    ports:
+      - "8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  qdrant_data:
+  redis_data:
+  postgres_data:

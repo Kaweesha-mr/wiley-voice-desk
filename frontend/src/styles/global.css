@@ -1,0 +1,63 @@
+:root {
+  --ink: #07131f;
+  --ink-soft: #102433;
+  --mist: #d8e6ef;
+  --paper: #f2f7fa;
+  --accent: #1f8a70;
+  --accent-deep: #146853;
+  --glow: rgba(47, 168, 138, 0.28);
+  --warn: #c47a2c;
+  --danger: #b34040;
+  --text: #e8f1f6;
+  --muted: #9bb3c3;
+  --line: rgba(216, 230, 239, 0.14);
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "Sora", "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  color: var(--text);
+  background:
+    radial-gradient(1200px 700px at 12% -10%, rgba(31, 138, 112, 0.28), transparent 55%),
+    radial-gradient(900px 600px at 92% 8%, rgba(74, 122, 168, 0.22), transparent 50%),
+    linear-gradient(165deg, #050d16 0%, #0b1c2b 42%, #102433 100%);
+  background-attachment: fixed;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
